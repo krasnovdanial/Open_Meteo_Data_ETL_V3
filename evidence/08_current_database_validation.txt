@@ -1,0 +1,55 @@
+--- STG rows by batch ---
+         batch_id          | rows 
+---------------------------+------
+ api_2026-01-01_2026-01-02 |  240
+ audit_batch_2026_01_01    |  240
+ batch_2026_01_01          |  240
+ batch_2026_01_03          |  240
+ batch_bad_dq              |  121
+(5 rows)
+
+
+--- ODS counts and key uniqueness ---
+ ods_rows | unique_keys |       min_ts        |       max_ts        
+----------+-------------+---------------------+---------------------
+      480 |         480 | 2026-01-01 00:00:00 | 2026-01-04 23:00:00
+(1 row)
+
+
+--- Watermark ---
+   pipeline_name   | last_loaded_date |  last_batch_id   
+-------------------+------------------+------------------
+ open_meteo_hourly | 2026-01-04       | batch_2026_01_03
+(1 row)
+
+
+--- Quarantine by failed rule ---
+   batch_id   |   rule_failed   | rows 
+--------------+-----------------+------
+ batch_bad_dq | DUPLICATE_KEY   |    2
+ batch_bad_dq | RANGE_VIOLATION |    1
+(2 rows)
+
+
+--- Quarantined bad rows ---
+  city  |   measured_at    | temperature_2m | relative_humidity |   rule_failed   
+--------+------------------+----------------+-------------------+-----------------
+ Vienna | 2026-01-05T00:00 |           3.80 |             70.00 | DUPLICATE_KEY
+ Vienna | 2026-01-05T00:00 |         145.00 |            130.00 | DUPLICATE_KEY
+ Vienna | 2026-01-05T00:00 |         145.00 |            130.00 | RANGE_VIOLATION
+(3 rows)
+
+
+--- SCD2 versions ---
+   city   | elevation_m | thermal_regime |       dbt_valid_from       |        dbt_valid_to        | is_current | current_versions 
+----------+-------------+----------------+----------------------------+----------------------------+------------+------------------
+ Bergen   |        12.0 | cool           | 2026-12-04 14:12:53.615107 | 2026-12-04 14:14:49.456927 | f          |                1
+ Bergen   |        12.0 | mild           | 2026-12-04 14:14:49.456927 |                            | t          |                1
+ Budapest |       102.0 | mild           | 2026-12-04 14:12:53.615107 |                            | t          |                1
+ Moscow   |       156.0 | subzero        | 2026-12-04 14:12:53.615107 | 2026-12-04 14:14:49.456927 | f          |                1
+ Moscow   |       191.0 | cool           | 2026-12-04 14:14:49.456927 |                            | t          |                1
+ Vienna   |       171.0 | mild           | 2026-12-04 14:12:53.615107 |                            | t          |                1
+ Zurich   |       408.0 | cool           | 2026-12-04 14:12:53.615107 | 2026-12-04 14:14:49.456927 | f          |                1
+ Zurich   |       408.0 | mild           | 2026-12-04 14:14:49.456927 |                            | t          |                1
+(8 rows)
+

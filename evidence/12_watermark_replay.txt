@@ -1,0 +1,13 @@
+Watermark after the newer batch_2026_01_03:
+   pipeline_name   | last_loaded_date |  last_batch_id   
+-------------------+------------------+------------------
+ open_meteo_hourly | 2026-01-04       | batch_2026_01_03
+(1 row)
+
+
+Watermark after replaying older batch_2026_01_01 (must not regress):
+   pipeline_name   | last_loaded_date |  last_batch_id   
+-------------------+------------------+------------------
+ open_meteo_hourly | 2026-01-04       | batch_2026_01_03
+(1 row)
+

@@ -1,0 +1,57 @@
+=== 1. OVERALL KPIs (ALL 5 CITIES, 2026-01-01..2026-12-17) ===
+ cities_count | obs_days | total_hours | weighted_avg_temp_c | total_precip_mm | weighted_precip_hours_pct | peak_wind_kmh 
+--------------+----------+-------------+---------------------+-----------------+---------------------------+---------------
+            5 |      351 |       42120 |               10.69 |         4983.90 |                     20.28 |         41.40
+(1 row)
+
+=== 2. FILTERED KPIs (city = Moscow, 2026-01-01..2026-12-17) ===
+  city  | thermal_regime | obs_days | total_hours | weighted_avg_temp_c | total_precip_mm | weighted_precip_hours_pct | peak_wind_kmh 
+--------+----------------+----------+-------------+---------------------+-----------------+---------------------------+---------------
+ Moscow | subzero        |      351 |        8424 |                7.32 |          637.60 |                     19.81 |         31.60
+(1 row)
+
+=== 3. GROUP COMPARISON BY CITY (2026-01-01..2026-12-17) ===
+   city   | thermal_regime | obs_days | weighted_avg_temp_c | total_precip_mm | weighted_precip_hours_pct | peak_wind_kmh 
+----------+----------------+----------+---------------------+-----------------+---------------------------+---------------
+ Bergen   | subzero        |      351 |                7.12 |         2445.50 |                     38.47 |         41.40
+ Zurich   | mild           |      351 |               12.66 |          996.70 |                     19.25 |         32.90
+ Moscow   | subzero        |      351 |                7.32 |          637.60 |                     19.81 |         31.60
+ Vienna   | subzero        |      351 |               12.93 |          467.40 |                     12.39 |         33.80
+ Budapest | subzero        |      351 |               13.41 |          436.70 |                     11.47 |         30.20
+(5 rows)
+
+
+=== SUPERSET API (ALL 5 CITIES, FULL 2026) ===
+[
+  {
+    "weighted_avg_temp_c": 10.69,
+    "total_precip_mm": 4983.9,
+    "weighted_precip_hours_pct": 20.28,
+    "peak_wind_kmh": 41.4,
+    "obs_days_count": 351
+  }
+]
+
+=== SUPERSET API (FILTER: city = Moscow, FULL 2026) ===
+[
+  {
+    "weighted_avg_temp_c": 7.32,
+    "total_precip_mm": 637.6,
+    "weighted_precip_hours_pct": 19.81,
+    "peak_wind_kmh": 31.6,
+    "obs_days_count": 351
+  }
+]
+
+=== 4. NEW CHART API VERIFICATION: THERMAL REGIME DISTRIBUTION BY CITY (ALL 2026) ===
+Bergen:   cool=91,  mild=170, subzero=90  (total=351 days)
+Budapest: cool=89,  mild=231, subzero=31  (total=351 days)
+Moscow:   cool=61,  mild=170, subzero=120 (total=351 days)
+Vienna:   cool=89,  mild=231, subzero=31  (total=351 days)
+Zurich:   cool=120, mild=231, subzero=0   (total=351 days)
+
+=== 5. FILTER SCOPE VERIFICATION (City + Thermal Regime + Day) ===
+All 3 Native Filters scoped to ROOT_ID (excluded: []) -> apply to all 8 cards.
+Combined filter test (city IN [Moscow, Bergen], thermal_regime IN [subzero], obs_date IN [2026-01-01..03]):
+- Bergen / subzero: 3 days
+- Moscow / subzero: 3 days

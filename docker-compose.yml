@@ -1,0 +1,133 @@
+name: open_meteo_data_etl_v3
+
+x-airflow-common: &airflow-common
+  build: .
+  env_file:
+    - .env
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres-airflow/${AIRFLOW_DB_NAME}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    PYTHONPATH: /opt/airflow/src
+    DBT_PROFILES_DIR: /opt/airflow/dbt
+    AIRFLOW_CONN_WEATHER_DWH: postgresql://${DWH_USER}:${DWH_PASSWORD}@${DWH_HOST}:${DWH_PORT}/${DWH_DB}
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./src:/opt/airflow/src
+    - ./sql:/opt/airflow/sql
+    - ./dbt:/opt/airflow/dbt
+    - ./sample_data:/opt/airflow/sample_data
+    - ./evidence:/opt/airflow/evidence
+    - ./logs:/opt/airflow/logs
+  depends_on:
+    postgres-airflow:
+      condition: service_healthy
+    postgres-dwh:
+      condition: service_healthy
+
+services:
+  postgres-airflow:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${AIRFLOW_DB_USER}
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      POSTGRES_DB: ${AIRFLOW_DB_NAME}
+    volumes:
+      - postgres-airflow-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AIRFLOW_DB_USER} -d ${AIRFLOW_DB_NAME}"]
+      interval: 5s
+      retries: 10
+
+  postgres-dwh:
+    image: postgres:15
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${DWH_USER}
+      POSTGRES_PASSWORD: ${DWH_PASSWORD}
+      POSTGRES_DB: ${DWH_DB}
+    volumes:
+      - postgres-dwh-data:/var/lib/postgresql/data
+      - ./sql/init_dwh.sql:/docker-entrypoint-initdb.d/01_init_dwh.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DWH_USER} -d ${DWH_DB}"]
+      interval: 5s
+      retries: 10
+
+  airflow-init:
+    <<: *airflow-common
+    user: "0:0"
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        chown -R "$${AIRFLOW_UID}:0" /opt/airflow/logs &&
+        su airflow -p -s /bin/bash -c '
+          set -e
+          airflow db migrate
+          if ! airflow users list --output json | grep -Fq "\"username\": \"$${AIRFLOW_ADMIN_USERNAME}\""; then
+            airflow users create \
+              --username "$${AIRFLOW_ADMIN_USERNAME}" \
+              --password "$${AIRFLOW_ADMIN_PASSWORD}" \
+              --firstname Danil \
+              --lastname Krasnov \
+              --role Admin \
+              --email admin@example.com
+          fi
+        '
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+  superset:
+    image: apache/superset:latest
+    container_name: open-meteo-superset
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8088:8088"
+    environment:
+      SUPERSET_SECRET_KEY: "${SUPERSET_SECRET_KEY}"
+      SUPERSET_LOAD_EXAMPLES: "no"
+      PYTHONPATH: "/app/superset_home/pypackages"
+    depends_on:
+      postgres-dwh:
+        condition: service_healthy
+    volumes:
+      - superset-data:/app/superset_home
+      - ./bi:/app/bi
+    command: >
+      /bin/bash -c '
+      if ! python -c "import psycopg2" 2>/dev/null; then
+        PIP_USER=0 pip install --no-cache-dir --target=/app/superset_home/pypackages psycopg2-binary;
+      fi &&
+      superset db upgrade &&
+      superset fab create-admin \
+        --username "$${SUPERSET_ADMIN_USERNAME}" \
+        --firstname Admin \
+        --lastname User \
+        --email admin@example.com \
+        --password "$${SUPERSET_ADMIN_PASSWORD}" || true &&
+      superset init &&
+      /usr/bin/run-server.sh
+      '
+volumes:
+  postgres-airflow-data:
+  postgres-dwh-data:
+  superset-data:

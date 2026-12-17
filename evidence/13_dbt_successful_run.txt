@@ -1,0 +1,12 @@
+--- dbt_run_ods (audit_20261204_logged_dbt_tasks) ---
+[2026-12-04T14:23:19.780+0000] {open_meteo_pipeline_dag.py:35} INFO - dbt run output:
+14:23:18  Done. PASS=3 WARN=0 ERROR=0 SKIP=0 TOTAL=3
+[2026-12-04T14:23:19.810+0000] {taskinstance.py:353} INFO - Marking task as SUCCESS. dag_id=open_meteo_incremental_dwh, task_id=dbt_run_ods, run_id=audit_20261204_logged_dbt_tasks, execution_date=20261204T142311, start_date=20261204T142315, end_date=20261204T142319
+--- dbt_snapshot_scd2 (audit_20261204_logged_dbt_tasks) ---
+[2026-12-04T14:23:24.734+0000] {open_meteo_pipeline_dag.py:35} INFO - dbt snapshot output:
+14:23:23  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 TOTAL=1
+[2026-12-04T14:23:24.764+0000] {taskinstance.py:353} INFO - Marking task as SUCCESS. dag_id=open_meteo_incremental_dwh, task_id=dbt_snapshot_scd2, run_id=audit_20261204_logged_dbt_tasks, execution_date=20261204T142311, start_date=20261204T142320, end_date=20261204T142324
+--- dbt_test_models (audit_20261204_logged_dbt_tasks) ---
+[2026-12-04T14:23:29.208+0000] {open_meteo_pipeline_dag.py:35} INFO - dbt test output:
+14:23:28  Done. PASS=5 WARN=0 ERROR=0 SKIP=0 TOTAL=5
+[2026-12-04T14:23:29.248+0000] {taskinstance.py:353} INFO - Marking task as SUCCESS. dag_id=open_meteo_incremental_dwh, task_id=dbt_test_models, run_id=audit_20261204_logged_dbt_tasks, execution_date=20261204T142311, start_date=20261204T142325, end_date=20261204T142329

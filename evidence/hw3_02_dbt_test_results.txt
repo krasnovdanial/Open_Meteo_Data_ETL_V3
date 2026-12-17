@@ -1,0 +1,98 @@
+=== dbt test --select mart_weather_daily ===
+16:12:28  Running with dbt=1.8.4
+16:12:28  Registered adapter: postgres=1.8.2
+16:12:28  Unable to do partial parsing because saved manifest not found. Starting full parse.
+16:12:29  [WARNING]: Deprecated functionality
+The `tests` config has been renamed to `data_tests`. Please see
+https://docs.getdbt.com/docs/build/data-tests#new-data_tests-syntax for more
+information.
+16:12:30  Found 4 models, 1 snapshot, 19 data tests, 1 source, 544 macros
+16:12:30  
+16:12:30  Concurrency: 2 threads (target='dev')
+16:12:30  
+16:12:30  1 of 14 START test accepted_values_mart_weather_daily_thermal_regime__subzero__cool__mild__unknown  [RUN]
+16:12:30  2 of 14 START test assert_mart_matches_ods ..................................... [RUN]
+16:12:30  1 of 14 PASS accepted_values_mart_weather_daily_thermal_regime__subzero__cool__mild__unknown  [PASS in 0.04s]
+16:12:30  3 of 14 START test dbt_utils_accepted_range_mart_weather_daily_hours_count__True__24__1  [RUN]
+16:12:30  2 of 14 PASS assert_mart_matches_ods ........................................... [PASS in 0.06s]
+16:12:30  4 of 14 START test dbt_utils_expression_is_true_mart_weather_daily_min_temp_c_avg_temp_c_and_avg_temp_c_max_temp_c  [RUN]
+16:12:30  3 of 14 PASS dbt_utils_accepted_range_mart_weather_daily_hours_count__True__24__1  [PASS in 0.03s]
+16:12:30  5 of 14 START test dbt_utils_expression_is_true_mart_weather_daily_precip_hours_count_hours_count_and_precip_hours_share_0_and_precip_hours_share_1  [RUN]
+16:12:30  4 of 14 PASS dbt_utils_expression_is_true_mart_weather_daily_min_temp_c_avg_temp_c_and_avg_temp_c_max_temp_c  [PASS in 0.03s]
+16:12:30  6 of 14 START test dbt_utils_unique_combination_of_columns_mart_weather_daily_city__obs_date  [RUN]
+16:12:30  5 of 14 PASS dbt_utils_expression_is_true_mart_weather_daily_precip_hours_count_hours_count_and_precip_hours_share_0_and_precip_hours_share_1  [PASS in 0.03s]
+16:12:30  7 of 14 START test not_null_mart_weather_daily_avg_temp_c ...................... [RUN]
+16:12:30  6 of 14 PASS dbt_utils_unique_combination_of_columns_mart_weather_daily_city__obs_date  [PASS in 0.03s]
+16:12:30  8 of 14 START test not_null_mart_weather_daily_city ............................ [RUN]
+16:12:30  7 of 14 PASS not_null_mart_weather_daily_avg_temp_c ............................ [PASS in 0.03s]
+16:12:30  9 of 14 START test not_null_mart_weather_daily_hours_count ..................... [RUN]
+16:12:30  8 of 14 PASS not_null_mart_weather_daily_city .................................. [PASS in 0.03s]
+16:12:30  10 of 14 START test not_null_mart_weather_daily_obs_date ....................... [RUN]
+16:12:30  9 of 14 PASS not_null_mart_weather_daily_hours_count ........................... [PASS in 0.03s]
+16:12:30  11 of 14 START test not_null_mart_weather_daily_precip_hours_count ............. [RUN]
+16:12:30  10 of 14 PASS not_null_mart_weather_daily_obs_date ............................. [PASS in 0.03s]
+16:12:30  12 of 14 START test not_null_mart_weather_daily_precip_hours_share ............. [RUN]
+16:12:30  11 of 14 PASS not_null_mart_weather_daily_precip_hours_count ................... [PASS in 0.02s]
+16:12:30  13 of 14 START test not_null_mart_weather_daily_thermal_regime ................. [RUN]
+16:12:30  12 of 14 PASS not_null_mart_weather_daily_precip_hours_share ................... [PASS in 0.02s]
+16:12:30  14 of 14 START test not_null_mart_weather_daily_total_precipitation_mm ......... [RUN]
+16:12:30  13 of 14 PASS not_null_mart_weather_daily_thermal_regime ....................... [PASS in 0.03s]
+16:12:30  14 of 14 PASS not_null_mart_weather_daily_total_precipitation_mm ............... [PASS in 0.02s]
+16:12:30  
+16:12:30  Finished running 14 data tests in 0 hours 0 minutes and 0.36 seconds (0.36s).
+16:12:30  
+16:12:30  Completed successfully
+16:12:30  
+16:12:30  Done. PASS=14 WARN=0 ERROR=0 SKIP=0 TOTAL=14
+
+=== dbt test (all models + singular tests) ===
+16:12:33  Running with dbt=1.8.4
+16:12:33  Registered adapter: postgres=1.8.2
+16:12:33  Found 4 models, 1 snapshot, 19 data tests, 1 source, 544 macros
+16:12:33  
+16:12:33  Concurrency: 2 threads (target='dev')
+16:12:33  
+16:12:33  1 of 19 START test accepted_values_mart_weather_daily_thermal_regime__subzero__cool__mild__unknown  [RUN]
+16:12:33  2 of 19 START test assert_mart_matches_ods ..................................... [RUN]
+16:12:33  1 of 19 PASS accepted_values_mart_weather_daily_thermal_regime__subzero__cool__mild__unknown  [PASS in 0.06s]
+16:12:33  3 of 19 START test dbt_utils_accepted_range_mart_weather_daily_hours_count__True__24__1  [RUN]
+16:12:33  2 of 19 PASS assert_mart_matches_ods ........................................... [PASS in 0.08s]
+16:12:33  4 of 19 START test dbt_utils_expression_is_true_mart_weather_daily_min_temp_c_avg_temp_c_and_avg_temp_c_max_temp_c  [RUN]
+16:12:34  3 of 19 PASS dbt_utils_accepted_range_mart_weather_daily_hours_count__True__24__1  [PASS in 0.08s]
+16:12:34  5 of 19 START test dbt_utils_expression_is_true_mart_weather_daily_precip_hours_count_hours_count_and_precip_hours_share_0_and_precip_hours_share_1  [RUN]
+16:12:34  4 of 19 PASS dbt_utils_expression_is_true_mart_weather_daily_min_temp_c_avg_temp_c_and_avg_temp_c_max_temp_c  [PASS in 0.08s]
+16:12:34  6 of 19 START test dbt_utils_unique_combination_of_columns_mart_weather_daily_city__obs_date  [RUN]
+16:12:34  5 of 19 PASS dbt_utils_expression_is_true_mart_weather_daily_precip_hours_count_hours_count_and_precip_hours_share_0_and_precip_hours_share_1  [PASS in 0.03s]
+16:12:34  7 of 19 START test not_null_mart_weather_daily_avg_temp_c ...................... [RUN]
+16:12:34  6 of 19 PASS dbt_utils_unique_combination_of_columns_mart_weather_daily_city__obs_date  [PASS in 0.03s]
+16:12:34  8 of 19 START test not_null_mart_weather_daily_city ............................ [RUN]
+16:12:34  7 of 19 PASS not_null_mart_weather_daily_avg_temp_c ............................ [PASS in 0.03s]
+16:12:34  9 of 19 START test not_null_mart_weather_daily_hours_count ..................... [RUN]
+16:12:34  8 of 19 PASS not_null_mart_weather_daily_city .................................. [PASS in 0.03s]
+16:12:34  10 of 19 START test not_null_mart_weather_daily_obs_date ....................... [RUN]
+16:12:34  9 of 19 PASS not_null_mart_weather_daily_hours_count ........................... [PASS in 0.03s]
+16:12:34  11 of 19 START test not_null_mart_weather_daily_precip_hours_count ............. [RUN]
+16:12:34  10 of 19 PASS not_null_mart_weather_daily_obs_date ............................. [PASS in 0.03s]
+16:12:34  12 of 19 START test not_null_mart_weather_daily_precip_hours_share ............. [RUN]
+16:12:34  11 of 19 PASS not_null_mart_weather_daily_precip_hours_count ................... [PASS in 0.03s]
+16:12:34  13 of 19 START test not_null_mart_weather_daily_thermal_regime ................. [RUN]
+16:12:34  12 of 19 PASS not_null_mart_weather_daily_precip_hours_share ................... [PASS in 0.03s]
+16:12:34  14 of 19 START test not_null_mart_weather_daily_total_precipitation_mm ......... [RUN]
+16:12:34  13 of 19 PASS not_null_mart_weather_daily_thermal_regime ....................... [PASS in 0.04s]
+16:12:34  15 of 19 START test not_null_ods_hourly_observations_city ...................... [RUN]
+16:12:34  14 of 19 PASS not_null_mart_weather_daily_total_precipitation_mm ............... [PASS in 0.03s]
+16:12:34  16 of 19 START test not_null_ods_hourly_observations_measured_at ............... [RUN]
+16:12:34  15 of 19 PASS not_null_ods_hourly_observations_city ............................ [PASS in 0.03s]
+16:12:34  17 of 19 START test not_null_ods_hourly_observations_temperature_c ............. [RUN]
+16:12:34  16 of 19 PASS not_null_ods_hourly_observations_measured_at ..................... [PASS in 0.03s]
+16:12:34  18 of 19 START test not_null_ods_station_profile_current_city .................. [RUN]
+16:12:34  17 of 19 PASS not_null_ods_hourly_observations_temperature_c ................... [PASS in 0.04s]
+16:12:34  19 of 19 START test unique_ods_station_profile_current_city .................... [RUN]
+16:12:34  18 of 19 PASS not_null_ods_station_profile_current_city ........................ [PASS in 0.03s]
+16:12:34  19 of 19 PASS unique_ods_station_profile_current_city .......................... [PASS in 0.06s]
+16:12:34  
+16:12:34  Finished running 19 data tests in 0 hours 0 minutes and 0.57 seconds (0.57s).
+16:12:34  
+16:12:34  Completed successfully
+16:12:34  
+16:12:34  Done. PASS=19 WARN=0 ERROR=0 SKIP=0 TOTAL=19

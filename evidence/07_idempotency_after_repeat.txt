@@ -1,0 +1,13 @@
+Before repeated batch_2026_01_01:
+ batch_rows | unique_keys 
+------------+-------------
+        240 |         240
+(1 row)
+
+
+After repeated batch_2026_01_01 (DAG run audit_20261204_repeat_verified, state=success):
+ batch_rows | unique_keys 
+------------+-------------
+        240 |         240
+(1 row)
+

@@ -1,0 +1,132 @@
+=== STAGE 1: INITIAL LOAD (api_2026-01-01_2026-01-02) ===
+15:12:18  Running with dbt=1.8.4
+15:12:18  Registered adapter: postgres=1.8.2
+15:12:18  Unable to do partial parsing because saved manifest not found. Starting full parse.
+15:12:20  [WARNING]: Deprecated functionality
+The `tests` config has been renamed to `data_tests`. Please see
+https://docs.getdbt.com/docs/build/data-tests#new-data_tests-syntax for more
+information.
+15:12:21  Found 4 models, 1 snapshot, 19 data tests, 1 source, 544 macros
+15:12:21  
+15:12:21  Concurrency: 2 threads (target='dev')
+15:12:21  
+15:12:21  1 of 4 START sql view model ods_stg.stg_weather_observations ................... [RUN]
+15:12:21  1 of 4 OK created sql view model ods_stg.stg_weather_observations .............. [CREATE VIEW in 0.13s]
+15:12:21  2 of 4 START sql incremental model ods_ods.ods_hourly_observations ............. [RUN]
+15:12:21  2 of 4 OK created sql incremental model ods_ods.ods_hourly_observations ........ [INSERT 0 240 in 0.15s]
+15:12:21  3 of 4 START sql view model ods_ods.ods_station_profile_current ................ [RUN]
+15:12:21  3 of 4 OK created sql view model ods_ods.ods_station_profile_current ........... [CREATE VIEW in 0.10s]
+15:12:21  4 of 4 START sql incremental model ods.mart_weather_daily ...................... [RUN]
+15:12:21  4 of 4 OK created sql incremental model ods.mart_weather_daily ................. [SELECT 10 in 0.05s]
+15:12:21  
+15:12:21  Finished running 2 view models, 2 incremental models in 0 hours 0 minutes and 0.74 seconds (0.74s).
+15:12:21  
+15:12:21  Completed successfully
+15:12:21  
+15:12:21  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 TOTAL=4
+ mart_rows | unique_keys |  min_date  |  max_date  | total_hours | sum_precip_mm 
+-----------+-------------+------------+------------+-------------+---------------
+        10 |          10 | 2026-01-01 | 2026-01-02 |         240 |         15.90
+(1 row)
+
+  obs_date  | cities |          min_updated          |          max_updated          
+------------+--------+-------------------------------+-------------------------------
+ 2026-01-01 |      5 | 2026-12-17 15:12:21.812812+00 | 2026-12-17 15:12:21.812812+00
+ 2026-01-02 |      5 | 2026-12-17 15:12:21.812812+00 | 2026-12-17 15:12:21.812812+00
+(2 rows)
+
+
+=== STAGE 2: INCREMENTAL LOAD (api_2026-01-03_2026-01-04) ===
+15:12:25  Running with dbt=1.8.4
+15:12:25  Registered adapter: postgres=1.8.2
+15:12:26  Unable to do partial parsing because config vars, config profile, or config target have changed
+15:12:27  [WARNING]: Deprecated functionality
+The `tests` config has been renamed to `data_tests`. Please see
+https://docs.getdbt.com/docs/build/data-tests#new-data_tests-syntax for more
+information.
+15:12:27  Found 4 models, 1 snapshot, 19 data tests, 1 source, 544 macros
+15:12:27  
+15:12:27  Concurrency: 2 threads (target='dev')
+15:12:27  
+15:12:27  1 of 4 START sql view model ods_stg.stg_weather_observations ................... [RUN]
+15:12:27  1 of 4 OK created sql view model ods_stg.stg_weather_observations .............. [CREATE VIEW in 0.09s]
+15:12:27  2 of 4 START sql incremental model ods_ods.ods_hourly_observations ............. [RUN]
+15:12:27  2 of 4 OK created sql incremental model ods_ods.ods_hourly_observations ........ [INSERT 0 240 in 0.11s]
+15:12:27  3 of 4 START sql view model ods_ods.ods_station_profile_current ................ [RUN]
+15:12:27  3 of 4 OK created sql view model ods_ods.ods_station_profile_current ........... [CREATE VIEW in 0.04s]
+15:12:27  4 of 4 START sql incremental model ods.mart_weather_daily ...................... [RUN]
+15:12:28  4 of 4 OK created sql incremental model ods.mart_weather_daily ................. [INSERT 0 10 in 0.06s]
+15:12:28  
+15:12:28  Finished running 2 view models, 2 incremental models in 0 hours 0 minutes and 0.46 seconds (0.46s).
+15:12:28  
+15:12:28  Completed successfully
+15:12:28  
+15:12:28  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 TOTAL=4
+ mart_rows | unique_keys |  min_date  |  max_date  | total_hours | sum_precip_mm 
+-----------+-------------+------------+------------+-------------+---------------
+        20 |          20 | 2026-01-01 | 2026-01-04 |         480 |         25.90
+(1 row)
+
+  obs_date  | cities |          min_updated          |          max_updated          
+------------+--------+-------------------------------+-------------------------------
+ 2026-01-01 |      5 | 2026-12-17 15:12:21.812812+00 | 2026-12-17 15:12:21.812812+00
+ 2026-01-02 |      5 | 2026-12-17 15:12:21.812812+00 | 2026-12-17 15:12:21.812812+00
+ 2026-01-03 |      5 | 2026-12-17 15:12:28.008609+00 | 2026-12-17 15:12:28.008609+00
+ 2026-01-04 |      5 | 2026-12-17 15:12:28.008609+00 | 2026-12-17 15:12:28.008609+00
+(4 rows)
+
+
+=== STAGE 3: IDEMPOTENT REPEAT (api_2026-01-03_2026-01-04) ===
+15:12:30  Running with dbt=1.8.4
+15:12:31  Registered adapter: postgres=1.8.2
+15:12:31  Found 4 models, 1 snapshot, 19 data tests, 1 source, 544 macros
+15:12:31  
+15:12:31  Concurrency: 2 threads (target='dev')
+15:12:31  
+15:12:31  1 of 4 START sql view model ods_stg.stg_weather_observations ................... [RUN]
+15:12:31  1 of 4 OK created sql view model ods_stg.stg_weather_observations .............. [CREATE VIEW in 0.08s]
+15:12:31  2 of 4 START sql incremental model ods_ods.ods_hourly_observations ............. [RUN]
+15:12:31  2 of 4 OK created sql incremental model ods_ods.ods_hourly_observations ........ [INSERT 0 240 in 0.15s]
+15:12:31  3 of 4 START sql view model ods_ods.ods_station_profile_current ................ [RUN]
+15:12:32  3 of 4 OK created sql view model ods_ods.ods_station_profile_current ........... [CREATE VIEW in 0.04s]
+15:12:32  4 of 4 START sql incremental model ods.mart_weather_daily ...................... [RUN]
+15:12:32  4 of 4 OK created sql incremental model ods.mart_weather_daily ................. [INSERT 0 10 in 0.06s]
+15:12:32  
+15:12:32  Finished running 2 view models, 2 incremental models in 0 hours 0 minutes and 0.48 seconds (0.48s).
+15:12:32  
+15:12:32  Completed successfully
+15:12:32  
+15:12:32  Done. PASS=4 WARN=0 ERROR=0 SKIP=0 TOTAL=4
+ mart_rows | unique_keys |  min_date  |  max_date  | total_hours | sum_precip_mm 
+-----------+-------------+------------+------------+-------------+---------------
+        20 |          20 | 2026-01-01 | 2026-01-04 |         480 |         25.90
+(1 row)
+
+  obs_date  | cities |          min_updated          |          max_updated          
+------------+--------+-------------------------------+-------------------------------
+ 2026-01-01 |      5 | 2026-12-17 15:12:21.812812+00 | 2026-12-17 15:12:21.812812+00
+ 2026-01-02 |      5 | 2026-12-17 15:12:21.812812+00 | 2026-12-17 15:12:21.812812+00
+ 2026-01-03 |      5 | 2026-12-17 15:12:32.034031+00 | 2026-12-17 15:12:32.034031+00
+ 2026-01-04 |      5 | 2026-12-17 15:12:32.034031+00 | 2026-12-17 15:12:32.034031+00
+(4 rows)
+
+   city   |  obs_date  | thermal_regime | hours_count | avg_temp_c | min_temp_c | max_temp_c | total_precipitation_mm | precip_hours_count | precip_hours_share | max_wind_speed_kmh 
+----------+------------+----------------+-------------+------------+------------+------------+------------------------+--------------------+--------------------+--------------------
+ Bergen   | 2026-01-01 | subzero        |          24 |       0.18 |      -3.10 |       1.80 |                   9.10 |                 11 |             0.4583 |              19.40
+ Budapest | 2026-01-01 | cool           |          24 |       0.81 |      -0.60 |       2.30 |                   0.60 |                  6 |             0.2500 |              16.90
+ Moscow   | 2026-01-01 | subzero        |          24 |     -10.80 |     -13.00 |      -8.80 |                   0.00 |                  0 |             0.0000 |              10.40
+ Vienna   | 2026-01-01 | cool           |          24 |       1.74 |       0.00 |       4.60 |                   0.00 |                  0 |             0.0000 |              25.40
+ Zurich   | 2026-01-01 | subzero        |          24 |      -2.07 |      -6.50 |       2.60 |                   0.00 |                  0 |             0.0000 |              10.10
+ Bergen   | 2026-01-02 | subzero        |          24 |      -6.00 |      -8.90 |      -2.80 |                   0.00 |                  0 |             0.0000 |              19.80
+ Budapest | 2026-01-02 | cool           |          24 |       0.35 |      -2.30 |       2.80 |                   0.10 |                  1 |             0.0417 |               9.50
+ Moscow   | 2026-01-02 | subzero        |          24 |     -10.45 |     -13.40 |      -7.40 |                   2.70 |                 14 |             0.5833 |              19.00
+ Vienna   | 2026-01-02 | cool           |          24 |       3.00 |       1.60 |       5.50 |                   0.10 |                  1 |             0.0417 |              23.80
+ Zurich   | 2026-01-02 | subzero        |          24 |       0.93 |      -3.00 |       2.90 |                   3.30 |                  5 |             0.2083 |              17.60
+(10 rows)
+
+            indexname             |                                               indexdef                                               
+----------------------------------+------------------------------------------------------------------------------------------------------
+ idx_mart_weather_daily_city_date | CREATE INDEX idx_mart_weather_daily_city_date ON ods.mart_weather_daily USING btree (city, obs_date)
+ idx_mart_weather_daily_obs_date  | CREATE INDEX idx_mart_weather_daily_obs_date ON ods.mart_weather_daily USING btree (obs_date)
+(2 rows)
+

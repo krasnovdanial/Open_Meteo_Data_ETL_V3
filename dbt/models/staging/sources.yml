@@ -1,0 +1,7 @@
+version: 2
+
+sources:
+  - name: stg_weather
+    schema: stg
+    tables:
+      - name: weather_hourly_raw

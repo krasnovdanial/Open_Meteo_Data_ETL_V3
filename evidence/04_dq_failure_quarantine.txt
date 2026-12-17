@@ -1,0 +1,10 @@
+ ods_rows_unchanged 
+--------------------
+                480
+(1 row)
+
+ quarantine_id |   batch_id   |  city  |   measured_at    | temperature_2m | relative_humidity |   rule_failed   |       quarantined_at       
+---------------+--------------+--------+------------------+----------------+-------------------+-----------------+----------------------------
+             1 | batch_bad_dq | Vienna | 2026-01-05T00:00 |         145.00 |            130.00 | RANGE_VIOLATION | 2026-12-03 13:09:04.439844
+(1 row)
+

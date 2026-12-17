@@ -1,0 +1,15 @@
+                 run_id                 |  state  
+----------------------------------------+---------
+ audit_20261204_bad_dq                  | failed
+ audit_20261204_bad_dq_quarantine_all   | failed
+ audit_20261204_batch1_first            | success
+ audit_20261204_batch1_repeat           | success
+ audit_20261204_batch1_repeat_logged    | success
+ audit_20261204_batch2                  | success
+ audit_20261204_logged_dbt_tasks        | success
+ audit_20261204_repeat_verified         | success
+ audit_20261204_scd2_repeat             | success
+ audit_20261204_watermark_batch1_replay | success
+ audit_20261204_watermark_batch2        | success
+(11 rows)
+

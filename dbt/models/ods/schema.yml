@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: ods_hourly_observations
+    columns:
+      - name: city
+        tests:
+          - not_null
+      - name: measured_at
+        tests:
+          - not_null
+      - name: temperature_c
+        tests:
+          - not_null
+
+  - name: ods_station_profile_current
+    columns:
+      - name: city
+        tests:
+          - unique
+          - not_null

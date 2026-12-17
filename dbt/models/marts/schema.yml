@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: mart_weather_daily
+    description: >
+      Дневная аналитическая витрина погодных показателей по городам
+      на базе ods_hourly_observations с обогащением климатическим режимом
+      из ods_station_profile_current. Гранулярность: (city, obs_date).
+    columns:
+      - name: city
+        description: Название города/станции.
+        tests:
+          - not_null
+      - name: obs_date
+        description: Календарная дата наблюдения.
+        tests:
+          - not_null
+      - name: thermal_regime
+        description: Текущий климатический режим станции (subzero / cool / mild).
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['subzero', 'cool', 'mild', 'unknown']
+      - name: hours_count
+        description: Число почасовых наблюдений за сутки.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 1
+              max_value: 24
+              inclusive: true
+      - name: avg_temp_c
+        description: Среднесуточная температура воздуха (°C).
+        tests:
+          - not_null
+      - name: total_precipitation_mm
+        description: Суммарные осадки за сутки (мм).
+        tests:
+          - not_null
+      - name: precip_hours_count
+        description: Число часов с осадками за сутки.
+        tests:
+          - not_null
+      - name: precip_hours_share
+        description: Доля часов с осадками за сутки (от 0 до 1).
+        tests:
+          - not_null
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - city
+            - obs_date
+      - dbt_utils.expression_is_true:
+          expression: "min_temp_c <= avg_temp_c and avg_temp_c <= max_temp_c"
+      - dbt_utils.expression_is_true:
+          expression: "precip_hours_count <= hours_count and precip_hours_share >= 0 and precip_hours_share <= 1"

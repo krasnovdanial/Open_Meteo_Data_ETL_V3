@@ -1,0 +1,115 @@
+Timing is on.
+=== PRODUCTION MART TABLE VOLUME (ods.mart_weather_daily) ===
+ mart_rows | cities |  min_date  |  max_date  | table_size 
+-----------+--------+------------+------------+------------
+      1755 |      5 | 2026-01-01 | 2026-12-17 | 280 kB
+(1 row)
+
+Time: 1.577 ms
+=== DROP INDEXES FOR BASELINE MEASUREMENT ===
+DROP INDEX
+Time: 1.838 ms
+DROP INDEX
+Time: 1.064 ms
+ANALYZE
+Time: 9.439 ms
+=== BEFORE OPTIMIZATION (NO INDEX, ods.mart_weather_daily = 1755 rows) ===
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.00..66.62 rows=5 width=143) (actual time=0.129..0.129 rows=1 loops=1)
+   Group Key: city
+   Buffers: shared hit=35
+   ->  Seq Scan on mart_weather_daily  (cost=0.00..65.71 rows=31 width=35) (actual time=0.054..0.103 rows=31 loops=1)
+         Filter: ((obs_date >= '2026-07-01'::date) AND (obs_date <= '2026-07-31'::date) AND (city = 'Moscow'::text))
+         Rows Removed by Filter: 1724
+         Buffers: shared hit=35
+ Planning:
+   Buffers: shared hit=54
+ Planning Time: 0.154 ms
+ Execution Time: 0.152 ms
+(11 rows)
+
+Time: 1.207 ms
+=== RECREATE POST_HOOK INDEXES ===
+CREATE INDEX
+Time: 4.680 ms
+CREATE INDEX
+Time: 4.066 ms
+ANALYZE
+Time: 9.755 ms
+=== AFTER OPTIMIZATION (WITH COMPOSITE INDEX (city, obs_date), ods.mart_weather_daily = 1755 rows) ===
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.28..31.64 rows=5 width=143) (actual time=0.079..0.079 rows=1 loops=1)
+   Group Key: city
+   Buffers: shared hit=93 read=2
+   ->  Index Scan using idx_mart_weather_daily_obs_date on mart_weather_daily  (cost=0.28..30.73 rows=31 width=35) (actual time=0.025..0.051 rows=31 loops=1)
+         Index Cond: ((obs_date >= '2026-07-01'::date) AND (obs_date <= '2026-07-31'::date))
+         Filter: (city = 'Moscow'::text)
+         Rows Removed by Filter: 124
+         Buffers: shared hit=93 read=2
+ Planning:
+   Buffers: shared hit=25 read=2
+ Planning Time: 0.205 ms
+ Execution Time: 0.106 ms
+(12 rows)
+
+Time: 0.850 ms
+
+=== SCALABILITY BENCHMARK (50,000 ROWS, SAME SCHEMA & INDEX) ===
+Timing is on.
+DROP TABLE
+Time: 0.307 ms
+NOTICE:  schema "pg_temp" does not exist, skipping
+SELECT 50000
+Time: 135.729 ms
+ANALYZE
+Time: 123.209 ms
+ benchmark_rows | cities |  min_date  |  max_date  
+----------------+--------+------------+------------
+          50000 |     50 | 2023-01-01 | 2025-09-26
+(1 row)
+
+Time: 26.637 ms
+=== BEFORE OPTIMIZATION (NO INDEX) ===
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.00..1587.65 rows=23 width=146) (actual time=1.886..1.887 rows=1 loops=1)
+   Group Key: city
+   Buffers: local hit=711
+   ->  Seq Scan on mart_weather_daily_bench  (cost=0.00..1586.00 rows=30 width=39) (actual time=1.262..1.824 rows=31 loops=1)
+         Filter: ((obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-01-31'::date) AND (city = 'Moscow'::text))
+         Rows Removed by Filter: 49969
+         Buffers: local hit=711
+ Planning:
+   Buffers: shared hit=44
+ Planning Time: 0.130 ms
+ Execution Time: 1.908 ms
+(11 rows)
+
+Time: 2.565 ms
+=== CREATING COMPOSITE INDEX (city, obs_date) ===
+CREATE INDEX
+Time: 56.139 ms
+ANALYZE
+Time: 133.108 ms
+=== AFTER OPTIMIZATION (WITH COMPOSITE INDEX (city, obs_date)) ===
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=4.71..117.72 rows=24 width=146) (actual time=0.073..0.073 rows=1 loops=1)
+   Group Key: city
+   Buffers: local hit=22 read=2
+   ->  Bitmap Heap Scan on mart_weather_daily_bench  (cost=4.71..115.96 rows=33 width=39) (actual time=0.029..0.044 rows=31 loops=1)
+         Recheck Cond: ((city = 'Moscow'::text) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-01-31'::date))
+         Heap Blocks: exact=22
+         Buffers: local hit=22 read=2
+         ->  Bitmap Index Scan on idx_bench_mart_city_date  (cost=0.00..4.70 rows=33 width=0) (actual time=0.024..0.024 rows=31 loops=1)
+               Index Cond: ((city = 'Moscow'::text) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-01-31'::date))
+               Buffers: local read=2
+ Planning:
+   Buffers: shared hit=27, local read=1
+ Planning Time: 0.168 ms
+ Execution Time: 0.099 ms
+(14 rows)
+
+Time: 0.579 ms

@@ -1,0 +1,24 @@
+Before replay of batch_2026_01_01:
+ scd2_versions | current_versions 
+---------------+------------------
+             8 |                5
+(1 row)
+
+
+After replay (DAG run audit_20261204_scd2_repeat, state=success):
+ scd2_versions | current_versions 
+---------------+------------------
+             8 |                5
+(1 row)
+
+
+Current versions by business key:
+   city   | versions | current_versions 
+----------+----------+------------------
+ Bergen   |        2 |                1
+ Budapest |        1 |                1
+ Moscow   |        2 |                1
+ Vienna   |        1 |                1
+ Zurich   |        2 |                1
+(5 rows)
+
