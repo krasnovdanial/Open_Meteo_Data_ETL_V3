@@ -1,4 +1,3 @@
-````markdown
 # Open-Meteo Historical Weather DWH (V3)
 
 Пайплайн погоды Open-Meteo (Bergen, Budapest, Moscow, Vienna, Zurich) в Apache Airflow, PostgreSQL, dbt (`astronomer-cosmos`) и Apache Superset: загрузка в STG, DQ с карантином, инкрементальный ODS, SCD2-снапшот станций, аналитическая витрина `ods.mart_weather_daily`, автотесты (`dbt test`), watermark и BI-дашборд. Материалы 1-го этапа — в `historical_batch/`, код ETL — в `src/weather_etl/`, модели и тесты dbt — в `dbt/`, DDL — в `sql/init_dwh.sql`.
