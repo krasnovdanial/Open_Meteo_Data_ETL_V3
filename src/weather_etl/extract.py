@@ -1,5 +1,7 @@
 from datetime import timedelta
 import json
+import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +11,11 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from .bronze import (
+    MinioConfig,
+    read_bronze_prefix_as_stg_rows,
+    write_rows_to_bronze,
+)
 from .config import (
     API_URL,
     CITIES,
@@ -17,6 +24,8 @@ from .config import (
     PIPELINE_NAME,
     SAMPLE_DIR,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _build_http_session() -> requests.Session:
@@ -90,6 +99,13 @@ def _load_from_sample(batch_id: str, sample_file: str) -> list[tuple[Any, ...]]:
 
 
 def resolve_batch_window(conn_id: str, conf: dict[str, Any]) -> dict[str, str]:
+    if parquet_prefix := conf.get("parquet_prefix"):
+        return {
+            "mode": "parquet",
+            "parquet_prefix": parquet_prefix,
+            "batch_id": conf.get("batch_id", f"parquet_{Path(parquet_prefix).stem}"),
+        }
+
     if sample_file := conf.get("sample_file"):
         return {
             "mode": "sample",
@@ -119,11 +135,26 @@ def resolve_batch_window(conn_id: str, conf: dict[str, Any]) -> dict[str, str]:
 
 def extract_to_stg(conn_id: str, batch_meta: dict[str, str]) -> int:
     batch_id = batch_meta["batch_id"]
-    rows = (
-        _load_from_sample(batch_id, batch_meta["sample_file"])
-        if batch_meta["mode"] == "sample"
-        else _fetch_from_api(batch_id, batch_meta["start_date"], batch_meta["end_date"])
-    )
+    mode = batch_meta["mode"]
+    if mode == "parquet":
+        cfg = MinioConfig.from_env()
+        rows = read_bronze_prefix_as_stg_rows(
+            cfg,
+            batch_meta["parquet_prefix"],
+            override_batch_id=batch_id,
+        )
+    elif mode == "sample":
+        rows = _load_from_sample(batch_id, batch_meta["sample_file"])
+    else:
+        rows = _fetch_from_api(batch_id, batch_meta["start_date"], batch_meta["end_date"])
+
+    if mode != "parquet" and os.getenv("BRONZE_SYNC_ENABLED", "false").lower() == "true":
+        try:
+            cfg = MinioConfig.from_env()
+            written = write_rows_to_bronze(rows, batch_id=batch_id, cfg=cfg)
+            logger.info("Mirrored batch_id=%s to Bronze Parquet (%d files)", batch_id, len(written))
+        except Exception as exc:
+            logger.warning("Bronze Parquet sync skipped for batch_id=%s: %s", batch_id, exc)
 
     hook = PostgresHook(postgres_conn_id=conn_id)
     with hook.get_conn() as conn, conn.cursor() as cur:

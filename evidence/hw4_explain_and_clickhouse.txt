@@ -1,0 +1,311 @@
+=== HW4 / V4 BENCHMARK: POSTGRESQL EXPLAIN (ANALYZE, BUFFERS) vs CLICKHOUSE ===
+Generated at (UTC): 2026-12-17T21:45:41.552728+00:00
+
+=== 1. AGGREGATION PARITY CHECK (PostgreSQL scale_v4 vs ClickHouse weather_v4) ===
+  Q1_KPI_2025_all_cities:
+    PostgreSQL: [43800.0, 120.0, 6.51, 325979.83, 22.04, 69.3]
+    ClickHouse: [43800.0, 120.0, 6.51, 325979.83, 22.04, 69.3]
+  Q2_Moscow_Q1_2025:
+    PostgreSQL: ['Moscow', 90.0, -5.76, 517.79, 17.22, 39.0]
+    ClickHouse: ['Moscow', 90.0, -5.76, 517.79, 17.22, 39.0]
+  PARITY STATUS: PASSED (all weighted temp, precip, wet_hours_pct, peak_wind match)
+
+=== 2. QUERY-BY-QUERY PLANS & TIMINGS (657,480 daily rows) ===
+
+--- Q1_KPI_2025_all_cities ---
+
+[PG_UNINDEXED] (scale_v4.mart_weather_daily_unindexed) -> Execution Time: 55.822 ms
+  Aggregate  (cost=22336.17..22336.20 rows=1 width=144) (actual time=55.727..55.788 rows=1 loops=1)
+    Buffers: shared hit=1152 read=10803
+    ->  Gather  (cost=1000.00..21367.85 rows=43036 width=37) (actual time=6.469..20.225 rows=43800 loops=1)
+          Workers Planned: 2
+          Workers Launched: 2
+          Buffers: shared hit=1152 read=10803
+          ->  Parallel Seq Scan on mart_weather_daily_unindexed  (cost=0.00..16064.25 rows=17932 width=37) (actual time=3.621..21.772 rows=14600 loops=3)
+                Filter: ((obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+                Rows Removed by Filter: 204560
+                Buffers: shared hit=1152 read=10803
+  Planning Time: 0.075 ms
+  Execution Time: 55.822 ms
+
+[PG_INDEXED] (scale_v4.mart_weather_daily_indexed) -> Execution Time: 42.799 ms
+  Aggregate  (cost=21055.28..21055.32 rows=1 width=144) (actual time=42.758..42.760 rows=1 loops=1)
+    Buffers: shared hit=4226
+    ->  Bitmap Heap Scan on mart_weather_daily_indexed  (cost=25.30..20080.35 rows=43330 width=37) (actual time=0.356..14.721 rows=43800 loops=1)
+          Recheck Cond: ((obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+          Rows Removed by Index Recheck: 188520
+          Heap Blocks: lossy=4224
+          Buffers: shared hit=4226
+          ->  Bitmap Index Scan on idx_v4_idx_obs_date_brin  (cost=0.00..14.47 rows=540003 width=0) (actual time=0.048..0.048 rows=42240 loops=1)
+                Index Cond: ((obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+                Buffers: shared hit=2
+  Planning:
+    Buffers: shared hit=1
+  Planning Time: 0.095 ms
+  Execution Time: 42.799 ms
+
+[PG_PARTITIONED] (scale_v4.mart_weather_daily_part) -> Execution Time: 33.960 ms
+  Aggregate  (cost=2439.30..2439.34 rows=1 width=144) (actual time=33.929..33.930 rows=1 loops=1)
+    Buffers: shared hit=797
+    ->  Seq Scan on mart_weather_daily_part_2025 mart_weather_daily_part  (cost=0.00..1454.00 rows=43791 width=37) (actual time=0.006..5.671 rows=43800 loops=1)
+          Filter: ((obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+          Buffers: shared hit=797
+  Planning:
+    Buffers: shared hit=1
+  Planning Time: 0.130 ms
+  Execution Time: 33.960 ms
+
+[CLICKHOUSE_MART] (weather_v4.mart_weather_daily) -> Server median: 9.344 ms | Client HTTP median: 13.317 ms | rows_read: 43,800
+
+--- Q2_Moscow_Q1_2025 ---
+
+[PG_UNINDEXED] (scale_v4.mart_weather_daily_unindexed) -> Execution Time: 34.117 ms
+  Finalize GroupAggregate  (cost=1000.00..17762.54 rows=63 width=147) (actual time=31.018..34.075 rows=1 loops=1)
+    Group Key: city
+    Buffers: shared hit=1344 read=10611
+    ->  Gather  (cost=1000.00..17758.15 rows=76 width=131) (actual time=30.788..34.043 rows=3 loops=1)
+          Workers Planned: 2
+          Workers Launched: 2
+          Buffers: shared hit=1344 read=10611
+          ->  Partial GroupAggregate  (cost=0.00..16750.55 rows=38 width=131) (actual time=26.192..26.193 rows=1 loops=3)
+                Group Key: city
+                Buffers: shared hit=1344 read=10611
+                ->  Parallel Seq Scan on mart_weather_daily_unindexed  (cost=0.00..16749.12 rows=38 width=37) (actual time=6.118..26.132 rows=30 loops=3)
+                      Filter: ((obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-03-31'::date) AND (city = 'Moscow'::text))
+                      Rows Removed by Filter: 219130
+                      Buffers: shared hit=1344 read=10611
+  Planning Time: 0.084 ms
+  Execution Time: 34.117 ms
+
+[PG_INDEXED] (scale_v4.mart_weather_daily_indexed) -> Execution Time: 0.107 ms
+  GroupAggregate  (cost=5.65..370.49 rows=66 width=147) (actual time=0.077..0.078 rows=1 loops=1)
+    Group Key: city
+    Buffers: shared hit=8
+    ->  Bitmap Heap Scan on mart_weather_daily_indexed  (cost=5.65..365.52 rows=96 width=37) (actual time=0.025..0.037 rows=90 loops=1)
+          Recheck Cond: ((city = 'Moscow'::text) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-03-31'::date))
+          Heap Blocks: exact=5
+          Buffers: shared hit=8
+          ->  Bitmap Index Scan on idx_v4_idx_city_date  (cost=0.00..5.62 rows=96 width=0) (actual time=0.020..0.020 rows=90 loops=1)
+                Index Cond: ((city = 'Moscow'::text) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-03-31'::date))
+                Buffers: shared hit=3
+  Planning:
+    Buffers: shared hit=1
+  Planning Time: 0.127 ms
+  Execution Time: 0.107 ms
+
+[PG_PARTITIONED] (scale_v4.mart_weather_daily_part) -> Execution Time: 0.137 ms
+  GroupAggregate  (cost=5.44..272.11 rows=90 width=147) (actual time=0.103..0.104 rows=1 loops=1)
+    Group Key: mart_weather_daily_part.city
+    Buffers: shared hit=7
+    ->  Bitmap Heap Scan on mart_weather_daily_part_2025 mart_weather_daily_part  (cost=5.44..266.26 rows=90 width=37) (actual time=0.031..0.058 rows=90 loops=1)
+          Recheck Cond: ((city = 'Moscow'::text) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-03-31'::date))
+          Heap Blocks: exact=5
+          Buffers: shared hit=7
+          ->  Bitmap Index Scan on mart_weather_daily_part_2025_city_obs_date_idx  (cost=0.00..5.42 rows=90 width=0) (actual time=0.024..0.024 rows=90 loops=1)
+                Index Cond: ((city = 'Moscow'::text) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-03-31'::date))
+                Buffers: shared hit=2
+  Planning:
+    Buffers: shared hit=1
+  Planning Time: 0.137 ms
+  Execution Time: 0.137 ms
+
+[CLICKHOUSE_MART] (weather_v4.mart_weather_daily) -> Server median: 5.633 ms | Client HTTP median: 8.826 ms | rows_read: 10,800
+
+--- Q3_GroupBy_City_Regime_2024_2026 ---
+
+[PG_UNINDEXED] (scale_v4.mart_weather_daily_unindexed) -> Execution Time: 38.426 ms
+  Limit  (cost=18481.62..18481.66 rows=15 width=120) (actual time=36.928..38.376 rows=15 loops=1)
+    Buffers: shared hit=1552 read=10419
+    ->  Sort  (cost=18481.62..18482.82 rows=480 width=120) (actual time=36.927..38.373 rows=15 loops=1)
+          Sort Key: (round(sum(total_precipitation_mm), 2)) DESC
+          Sort Method: top-N heapsort  Memory: 28kB
+          Buffers: shared hit=1552 read=10419
+          ->  Finalize GroupAggregate  (cost=18323.04..18469.85 rows=480 width=120) (actual time=35.720..38.278 rows=397 loops=1)
+                Group Key: city, thermal_regime
+                Buffers: shared hit=1552 read=10419
+                ->  Gather Merge  (cost=18323.04..18435.05 rows=960 width=128) (actual time=35.701..37.489 rows=1165 loops=1)
+                      Workers Planned: 2
+                      Workers Launched: 2
+                      Buffers: shared hit=1552 read=10419
+                      ->  Sort  (cost=17323.01..17324.21 rows=480 width=128) (actual time=30.997..31.018 rows=388 loops=3)
+                            Sort Key: city, thermal_regime
+                            Sort Method: quicksort  Memory: 111kB
+                            Buffers: shared hit=1552 read=10419
+                            Worker 0:  Sort Method: quicksort  Memory: 108kB
+                            Worker 1:  Sort Method: quicksort  Memory: 109kB
+                            ->  Partial HashAggregate  (cost=17294.44..17301.64 rows=480 width=128) (actual time=30.319..30.482 rows=388 loops=3)
+                                  Group Key: city, thermal_regime
+                                  Batches: 1  Memory Usage: 553kB
+                                  Buffers: shared hit=1536 read=10419
+                                  Worker 0:  Batches: 1  Memory Usage: 553kB
+                                  Worker 1:  Batches: 1  Memory Usage: 553kB
+                                  ->  Parallel Seq Scan on mart_weather_daily_unindexed  (cost=0.00..16064.25 rows=54675 width=38) (actual time=0.017..14.015 rows=43840 loops=3)
+                                        Filter: ((obs_date >= '2024-01-01'::date) AND (obs_date <= '2026-12-31'::date))
+                                        Rows Removed by Filter: 175320
+                                        Buffers: shared hit=1536 read=10419
+  Planning:
+    Buffers: shared hit=1
+  Planning Time: 0.132 ms
+  Execution Time: 38.426 ms
+
+[PG_INDEXED] (scale_v4.mart_weather_daily_indexed) -> Execution Time: 39.286 ms
+  Limit  (cost=18482.21..18482.24 rows=15 width=120) (actual time=37.217..39.234 rows=15 loops=1)
+    Buffers: shared hit=4528 read=7443
+    ->  Sort  (cost=18482.21..18483.41 rows=480 width=120) (actual time=37.214..39.229 rows=15 loops=1)
+          Sort Key: (round(sum(total_precipitation_mm), 2)) DESC
+          Sort Method: top-N heapsort  Memory: 28kB
+          Buffers: shared hit=4528 read=7443
+          ->  Finalize GroupAggregate  (cost=18323.62..18470.43 rows=480 width=120) (actual time=35.290..39.059 rows=397 loops=1)
+                Group Key: city, thermal_regime
+                Buffers: shared hit=4528 read=7443
+                ->  Gather Merge  (cost=18323.62..18435.63 rows=960 width=128) (actual time=35.267..37.738 rows=1178 loops=1)
+                      Workers Planned: 2
+                      Workers Launched: 2
+                      Buffers: shared hit=4528 read=7443
+                      ->  Sort  (cost=17323.60..17324.80 rows=480 width=128) (actual time=33.206..33.243 rows=393 loops=3)
+                            Sort Key: city, thermal_regime
+                            Sort Method: quicksort  Memory: 111kB
+                            Buffers: shared hit=4528 read=7443
+                            Worker 0:  Sort Method: quicksort  Memory: 109kB
+                            Worker 1:  Sort Method: quicksort  Memory: 111kB
+                            ->  Partial HashAggregate  (cost=17295.02..17302.22 rows=480 width=128) (actual time=32.488..32.685 rows=393 loops=3)
+                                  Group Key: city, thermal_regime
+                                  Batches: 1  Memory Usage: 553kB
+                                  Buffers: shared hit=4512 read=7443
+                                  Worker 0:  Batches: 1  Memory Usage: 553kB
+                                  Worker 1:  Batches: 1  Memory Usage: 553kB
+                                  ->  Parallel Seq Scan on mart_weather_daily_indexed  (cost=0.00..16064.25 rows=54701 width=38) (actual time=0.211..15.474 rows=43840 loops=3)
+                                        Filter: ((obs_date >= '2024-01-01'::date) AND (obs_date <= '2026-12-31'::date))
+                                        Rows Removed by Filter: 175320
+                                        Buffers: shared hit=4512 read=7443
+  Planning:
+    Buffers: shared hit=2
+  Planning Time: 0.134 ms
+  Execution Time: 39.286 ms
+
+[PG_PARTITIONED] (scale_v4.mart_weather_daily_part) -> Execution Time: 37.853 ms
+  Limit  (cost=6247.33..6247.36 rows=15 width=120) (actual time=36.315..37.792 rows=15 loops=1)
+    Buffers: shared hit=2409
+    ->  Sort  (cost=6247.33..6248.53 rows=480 width=120) (actual time=36.314..37.788 rows=15 loops=1)
+          Sort Key: (round(sum(mart_weather_daily_part.total_precipitation_mm), 2)) DESC
+          Sort Method: top-N heapsort  Memory: 28kB
+          Buffers: shared hit=2409
+          ->  Finalize GroupAggregate  (cost=6088.74..6235.55 rows=480 width=120) (actual time=35.144..37.695 rows=397 loops=1)
+                Group Key: mart_weather_daily_part.city, mart_weather_daily_part.thermal_regime
+                Buffers: shared hit=2409
+                ->  Gather Merge  (cost=6088.74..6200.75 rows=960 width=128) (actual time=35.120..36.905 rows=1184 loops=1)
+                      Workers Planned: 2
+                      Workers Launched: 2
+                      Buffers: shared hit=2409
+                      ->  Sort  (cost=5088.72..5089.92 rows=480 width=128) (actual time=32.683..32.711 rows=395 loops=3)
+                            Sort Key: mart_weather_daily_part.city, mart_weather_daily_part.thermal_regime
+                            Sort Method: quicksort  Memory: 111kB
+                            Buffers: shared hit=2409
+                            Worker 0:  Sort Method: quicksort  Memory: 111kB
+                            Worker 1:  Sort Method: quicksort  Memory: 111kB
+                            ->  Partial HashAggregate  (cost=5060.14..5067.34 rows=480 width=128) (actual time=32.001..32.164 rows=395 loops=3)
+                                  Group Key: mart_weather_daily_part.city, mart_weather_daily_part.thermal_regime
+                                  Batches: 1  Memory Usage: 553kB
+                                  Buffers: shared hit=2393
+                                  Worker 0:  Batches: 1  Memory Usage: 553kB
+                                  Worker 1:  Batches: 1  Memory Usage: 553kB
+                                  ->  Parallel Append  (cost=0.00..3827.41 rows=54788 width=38) (actual time=0.008..10.928 rows=43840 loops=3)
+                                        Buffers: shared hit=2393
+                                        ->  Parallel Seq Scan on mart_weather_daily_part_2024 mart_weather_daily_part_1  (cost=0.00..1186.53 rows=25830 width=38) (actual time=0.008..3.302 rows=14640 loops=3)
+                                              Filter: ((obs_date >= '2024-01-01'::date) AND (obs_date <= '2026-12-31'::date))
+                                              Buffers: shared hit=799
+                                        ->  Parallel Seq Scan on mart_weather_daily_part_2025 mart_weather_daily_part_2  (cost=0.00..1183.47 rows=25759 width=38) (actual time=0.006..4.014 rows=21900 loops=2)
+                                              Filter: ((obs_date >= '2024-01-01'::date) AND (obs_date <= '2026-12-31'::date))
+                                              Buffers: shared hit=797
+                                        ->  Parallel Seq Scan on mart_weather_daily_part_2026 mart_weather_daily_part_3  (cost=0.00..1183.47 rows=25759 width=38) (actual time=0.006..6.421 rows=43800 loops=1)
+                                              Filter: ((obs_date >= '2024-01-01'::date) AND (obs_date <= '2026-12-31'::date))
+                                              Buffers: shared hit=797
+  Planning:
+    Buffers: shared hit=5
+  Planning Time: 0.250 ms
+  Execution Time: 37.853 ms
+
+[CLICKHOUSE_MART] (weather_v4.mart_weather_daily) -> Server median: 10.075 ms | Client HTTP median: 13.151 ms | rows_read: 131,520
+
+--- Q4_Monthly_5_Core_Cities_2025 ---
+
+[PG_UNINDEXED] (scale_v4.mart_weather_daily_unindexed) -> Execution Time: 19.474 ms
+  Finalize GroupAggregate  (cost=18812.00..19120.28 rows=1717 width=143) (actual time=17.275..19.431 rows=60 loops=1)
+    Group Key: obs_month, city
+    Buffers: shared hit=1818 read=10227
+    ->  Gather Merge  (cost=18812.00..19013.78 rows=1490 width=127) (actual time=17.264..19.334 rows=66 loops=1)
+          Workers Planned: 2
+          Workers Launched: 2
+          Buffers: shared hit=1818 read=10227
+          ->  Partial GroupAggregate  (cost=17811.98..17841.78 rows=745 width=127) (actual time=14.969..15.153 rows=22 loops=3)
+                Group Key: obs_month, city
+                Buffers: shared hit=1818 read=10227
+                ->  Sort  (cost=17811.98..17813.84 rows=745 width=41) (actual time=14.938..14.959 rows=608 loops=3)
+                      Sort Key: obs_month, city
+                      Sort Method: quicksort  Memory: 98kB
+                      Buffers: shared hit=1818 read=10227
+                      Worker 0:  Sort Method: quicksort  Memory: 67kB
+                      Worker 1:  Sort Method: quicksort  Memory: 64kB
+                      ->  Parallel Seq Scan on mart_weather_daily_unindexed  (cost=0.00..17776.44 rows=745 width=41) (actual time=3.333..14.751 rows=608 loops=3)
+                            Filter: ((obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date) AND (city = ANY ('{Moscow,Vienna,Budapest,Zurich,Bergen}'::text[])))
+                            Rows Removed by Filter: 218552
+                            Buffers: shared hit=1728 read=10227
+  Planning:
+    Buffers: shared hit=1
+  Planning Time: 0.139 ms
+  Execution Time: 19.474 ms
+
+[PG_INDEXED] (scale_v4.mart_weather_daily_indexed) -> Execution Time: 1.176 ms
+  GroupAggregate  (cost=5019.82..5138.37 rows=1730 width=143) (actual time=0.597..1.152 rows=60 loops=1)
+    Group Key: obs_month, city
+    Buffers: shared hit=77
+    ->  Sort  (cost=5019.82..5024.32 rows=1801 width=41) (actual time=0.577..0.634 rows=1825 loops=1)
+          Sort Key: obs_month, city
+          Sort Method: quicksort  Memory: 204kB
+          Buffers: shared hit=77
+          ->  Bitmap Heap Scan on mart_weather_daily_indexed  (cost=65.08..4922.43 rows=1801 width=41) (actual time=0.125..0.364 rows=1825 loops=1)
+                Recheck Cond: ((city = ANY ('{Moscow,Vienna,Budapest,Zurich,Bergen}'::text[])) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+                Heap Blocks: exact=57
+                Buffers: shared hit=77
+                ->  Bitmap Index Scan on idx_v4_idx_city_date  (cost=0.00..64.62 rows=1801 width=0) (actual time=0.116..0.116 rows=1825 loops=1)
+                      Index Cond: ((city = ANY ('{Moscow,Vienna,Budapest,Zurich,Bergen}'::text[])) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+                      Buffers: shared hit=20
+  Planning:
+    Buffers: shared hit=2
+  Planning Time: 0.107 ms
+  Execution Time: 1.176 ms
+
+[PG_PARTITIONED] (scale_v4.mart_weather_daily_part) -> Execution Time: 0.990 ms
+  Sort  (cost=975.89..976.35 rows=182 width=143) (actual time=0.965..0.967 rows=60 loops=1)
+    Sort Key: mart_weather_daily_part.obs_month, mart_weather_daily_part.city
+    Sort Method: quicksort  Memory: 29kB
+    Buffers: shared hit=60
+    ->  HashAggregate  (cost=961.32..969.06 rows=182 width=143) (actual time=0.906..0.946 rows=60 loops=1)
+          Group Key: mart_weather_daily_part.obs_month, mart_weather_daily_part.city
+          Batches: 1  Memory Usage: 96kB
+          Buffers: shared hit=60
+          ->  Bitmap Heap Scan on mart_weather_daily_part_2025 mart_weather_daily_part  (cost=84.66..920.35 rows=1821 width=41) (actual time=0.123..0.356 rows=1825 loops=1)
+                Recheck Cond: ((city = ANY ('{Moscow,Vienna,Budapest,Zurich,Bergen}'::text[])) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+                Heap Blocks: exact=45
+                Buffers: shared hit=60
+                ->  Bitmap Index Scan on mart_weather_daily_part_2025_city_obs_date_idx  (cost=0.00..84.20 rows=1821 width=0) (actual time=0.090..0.090 rows=1825 loops=1)
+                      Index Cond: ((city = ANY ('{Moscow,Vienna,Budapest,Zurich,Bergen}'::text[])) AND (obs_date >= '2025-01-01'::date) AND (obs_date <= '2025-12-31'::date))
+                      Buffers: shared hit=15
+  Planning:
+    Buffers: shared hit=3
+  Planning Time: 0.108 ms
+  Execution Time: 0.990 ms
+
+[CLICKHOUSE_MART] (weather_v4.mart_weather_daily) -> Server median: 6.409 ms | Client HTTP median: 9.081 ms | rows_read: 43,800
+
+=== 3. CLICKHOUSE ON RAW 15.78M HOURLY OBSERVATIONS (weather_v4.hourly_observations) ===
+  H1_Full_15M_Hourly_KPI_All_15_Years: server_median=159.35 ms | http_median=162.85 ms | rows_read=15,779,520 | bytes_read=376.21 MiB | result={'hourly_rows': '15779520', 'cities': '120', 'avg_temp_c': 6.51, 'total_precip_mm': 4895137.75, 'wet_hours_pct': 22.07, 'peak_wind_kmh': 81}
+  H2_Hourly_Moscow_Q1_2025: server_median=4.55 ms | http_median=7.24 ms | rows_read=24,576 | bytes_read=0.77 MiB | result={'city': 'Moscow', 'hourly_rows': '2160', 'avg_temp_c': -5.76, 'total_precip_mm': 517.82, 'wet_hours_pct': 17.22, 'peak_wind_kmh': 39}
+
+=== 4. SUMMARY TABLE (Execution Time in ms, lower is better) ===
+Query                              |   PG Unidx |     PG Idx |    PG Part |    CH Mart | Part vs Unidx
+------------------------------------------------------------------------------------------------------
+Q1_KPI_2025_all_cities             |    55.82ms |    42.80ms |    33.96ms |     9.34ms |          1.6x
+Q2_Moscow_Q1_2025                  |    34.12ms |     0.11ms |     0.14ms |     5.63ms |        249.0x
+Q3_GroupBy_City_Regime_2024_2026   |    38.43ms |    39.29ms |    37.85ms |    10.08ms |          1.0x
+Q4_Monthly_5_Core_Cities_2025      |    19.47ms |     1.18ms |     0.99ms |     6.41ms |         19.7x

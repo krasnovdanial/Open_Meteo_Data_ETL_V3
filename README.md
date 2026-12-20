@@ -64,5 +64,39 @@ docker compose exec -T superset python /app/bi/setup_superset_dashboard.py
 - **Инкремент и идемпотентность:** инкремент пересчитывает только `(city, obs_date)` с `updated_at > MAX(source_updated_at)` витрины; повторный запуск того же батча не меняет строки и метрики (детали — в `evidence/hw3_01_mart_incremental_and_idempotency.txt` и `evidence/hw3_05_full_2026_load_summary.txt`).
 - **Оптимизация:** `post_hook` создаёт B-Tree индексы `idx_mart_weather_daily_city_date` `(city, obs_date)` и `idx_mart_weather_daily_obs_date` `(obs_date)`. На 1 755 строках время запроса для `Moscow` снизилось с `0.152 ms` (`Seq Scan`) до `0.106 ms` (`Index Scan`), а на бенчмарке 50 000 строк — с `2.043 ms` (`Seq Scan`, `711` buffers) до `0.116 ms` (`Bitmap Index Scan`, `24` buffers, ускорение в `17.6×`; см. `evidence/hw3_03_optimization_explain.txt`).
 
+## Этап 4 (V4): контур масштабирования и производительности (MinIO Parquet + Partitioned PostgreSQL + ClickHouse)
+
+Контур V4 расширяет стек (через Compose-профиль `v4`, не затрагивая рабочий контур V3 и `ods.mart_weather_daily`):
+- **Bronze-слой в MinIO (S3) в Apache Parquet (`zstd`):** модуль `src/weather_etl/bronze.py` записывает и валидирует схему (`city`, `latitude`, `longitude`, `elevation_m`, `measured_at`, `temperature_2m`, `relative_humidity`, `precipitation`, `wind_speed_10m`, `batch_id`, `ingested_at`) по партиционированной структуре `bronze/open_meteo_hourly/year=YYYY/month=MM/batch_id=<id>/part-000.parquet`. В `src/weather_etl/extract.py` добавлена поддержка `mode="parquet"` (восстановление/загрузка батчей из MinIO) и опциональное зеркалирование API/сэмплов (`BRONZE_SYNC_ENABLED=true`).
+- **Объём и хранение (120 городов × 15 лет, `2012-01-01..2026-12-31`):**
+  - **MinIO Bronze Parquet (`zstd`):** `15 779 520` почасовых строк в `180` файлах (`70.04 MiB`, ~`4.65 B/row`).
+  - **ClickHouse (`weather_v4`, `ReplacingMergeTree`):** `hourly_observations` — `15 779 520` строк (`189.88 MiB` сжато / `1.09 GiB` несжато, `5.87×`); `mart_weather_daily` — `657 480` строк (`14.94 MiB` сжато / `47.91 MiB` несжато, `3.21×`).
+  - **PostgreSQL (`scale_v4`, `PARTITION BY RANGE (obs_date)` — 15 годовых партиций + B-Tree `(city, obs_date)` и `BRIN (obs_date)`):** `657 480` дневных строк (`93 MB` без индексов / `113 MB` с индексами / `159 MB` партиционированная с индексами). Сверка взвешенной температуры, суммы осадков, доли влажных часов и пикового ветра между PostgreSQL и ClickHouse проходит без расхождений.
+
+### Запуск V4 и бенчмарков
+```bash
+# 1. Поднять V3 + MinIO + ClickHouse
+docker compose --profile v4 up -d
+
+# 2. Сгенерировать 15.78M почасовых строк -> MinIO Parquet -> ClickHouse -> Partitioned Postgres
+.venv/bin/python scripts/v4_scale_pipeline.py
+
+# 3. Запустить бенчмарки EXPLAIN (ANALYZE, BUFFERS), ClickHouse и Superset API
+.venv/bin/python scripts/v4_benchmark.py
+```
+
+### Сводка замеров производительности (657 480 дневных строк / 15.78M почасовых)
+
+| Запрос | PG без индексов | PG с индексами | PG партиционир. (pruning) | ClickHouse Mart | Ускорение PG Part vs Unidx |
+|---|---:|---:|---:|---:|---:|
+| `Q1` KPI за 2025 (120 городов) | `55.82 ms` | `42.80 ms` | `33.96 ms` (1/15 партиций) | `9.34 ms` | `1.6×` (`6.0×` в CH) |
+| `Q2` `Moscow`, Q1 2025 | `34.12 ms` | `0.11 ms` | `0.14 ms` (1/15 партиций) | `5.63 ms` | `249.0×` |
+| `Q3` `GROUP BY city, regime` (2024–2026) | `38.43 ms` | `39.29 ms` | `37.85 ms` (3/15 партиций) | `10.08 ms` | `1.0×` (`3.8×` в CH) |
+| `Q4` Месячная динамика 5 городов (2025) | `19.47 ms` | `1.18 ms` | `0.99 ms` (1/15 партиций) | `6.41 ms` | `19.7×` |
+
+- **ClickHouse напрямую по 15.78M почасовых строк:** полный скан всех 15 лет (`376.21 MiB`) — `159.35 ms`; срез `Moscow Q1 2025` — `4.55 ms`.
+- **Apache Superset (live API, без кеша):** метаданные дашборда — `19.1 ms`, `POST /api/v1/chart/data` по V3 — `78–80 ms` (HTTP 200), SQL Lab end-to-end по V4 партиционированной витрине (`657 480` строк) — `102.7–126.6 ms`.
+- Подробные артефакты замеров сохранены в `evidence/hw4_volume_and_storage.txt`, `evidence/hw4_explain_and_clickhouse.txt` и `evidence/hw4_superset_latency.txt`.
+
 ## Безопасность
 Секреты и пароли хранятся локально в `.env` (шаблон — `.env.example`), в экспорте Superset пароль БД замаскирован; `.gitignore` исключает `.env`, логи, артефакты dbt и кеши.

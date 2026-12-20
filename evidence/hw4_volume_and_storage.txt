@@ -1,0 +1,29 @@
+=== HW4 / V4 SCALING CONTOUR: VOLUME, STORAGE & INGESTION SUMMARY ===
+Generated at (UTC): 2026-12-17T21:44:29.087465+00:00
+
+1. BRONZE LAYER (MinIO S3, Apache Parquet, zstd compression)
+   Bucket:                 s3://weather-lake/bronze/open_meteo_hourly/
+   Parquet partitions:     180 files (year=2012..2026 / month=01..12)
+   Total hourly rows:      15,779,520
+   Total Parquet size:     70.04 MiB (73,443,356 bytes)
+   Avg bytes / hourly row: 4.65 bytes
+   Sample validated key:   bronze/open_meteo_hourly/year=2012/month=01/batch_id=v4_scale_201201/part-000.parquet
+   Validated schema cols:  city, latitude, longitude, elevation_m, measured_at, temperature_2m, relative_humidity, precipitation, wind_speed_10m, batch_id, ingested_at
+
+2. CLICKHOUSE (weather_v4, ReplacingMergeTree)
+   hourly_observations:    15,779,520 rows
+   mart_weather_daily:     657,480 rows
+┌─table───────────────┬─parts─┬─────rows─┬─compressed─┬─uncompressed─┬─ratio─┐
+1. │ hourly_observations │   180 │ 15779520 │ 189.88 MiB │ 1.09 GiB     │  5.87 │
+2. │ mart_weather_daily  │   180 │   657480 │ 14.94 MiB  │ 47.91 MiB    │  3.21 │
+   └─────────────────────┴───────┴──────────┴────────────┴──────────────┴───────┘
+
+3. POSTGRESQL (scale_v4, declarative RANGE partitioning by obs_date)
+   V3 ods.mart_weather_daily (untouched): 1,755 rows
+   V4 mart_weather_daily_part:            657,480 rows (120 cities, 2012-01-01 .. 2026-12-31)
+   scale_v4.mart_weather_daily_unindexed                  93 MB
+   scale_v4.mart_weather_daily_indexed                    113 MB
+   scale_v4.mart_weather_daily_part (all 15 partitions)   159 MB
+
+4. INGESTION & BUILD TIMINGS (seconds)
+   postgres_mart_load_and_index_sec         29.95 s

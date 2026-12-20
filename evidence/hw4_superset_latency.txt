@@ -1,0 +1,18 @@
+=== HW4 / V4 SUPERSET API & DASHBOARD LATENCY BENCHMARK ===
+Generated at (UTC): 2026-12-17T21:45:43.617632+00:00
+Superset URL: http://127.0.0.1:8088
+
+1. V3 DASHBOARD METADATA ('open-meteo-daily-weather', id=1, 8 charts)
+   GET /api/v1/dashboard/1/charts -> median=19.1 ms (min=18.1, max=23.9)
+
+2. V3 CHART DATA API LATENCY (POST /api/v1/chart/data, dataset='ods.mart_weather_daily' id=1, force=true):
+   All 5 cities, full 2026 (KPI)                HTTP 200 -> median=  78.4 ms (min=74.0, max=87.6, rows=5)
+   Filter: city = 'Moscow'                      HTTP 200 -> median=  80.0 ms (min=75.1, max=80.9, rows=1)
+   Filter: city IN (Moscow, Bergen) + Q2 2026   HTTP 200 -> median=  79.3 ms (min=75.6, max=80.1, rows=2)
+
+3. SUPERSET SQL LAB END-TO-END LATENCY ON V4 PARTITIONED MART (database='Open-Meteo DWH', id=1, 657,480 rows):
+   Filter: All 120 cities, Year 2025 (KPI)      -> median= 126.6 ms (min=121.5, max=126.9, rows=1)
+   Filter: Moscow, Q1 2025                      -> median= 102.7 ms (min=102.1, max=104.2, rows=1)
+   Filter: 2024-2026 GroupBy city+regime        -> median= 118.8 ms (min=117.2, max=120.8, rows=15)
+   Filter: 5 core cities monthly 2025           -> median= 105.5 ms (min=104.2, max=137.4, rows=60)
+   Baseline comparison: Unindexed Q2 Moscow     -> median= 115.5 ms (min=110.6, max=116.5, rows=1)
