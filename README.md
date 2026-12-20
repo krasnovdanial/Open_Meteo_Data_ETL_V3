@@ -82,7 +82,7 @@ docker compose exec -T superset python /app/bi/setup_superset_dashboard.py
   - `Moscow`: `7.32 °C`, `637.60 mm`, `19.81%`, `31.60 km/h` (расхождений `0.00`).
 - **Повтор / идемпотентность и инкремент:** подтверждены в `evidence/hw3_01_mart_incremental_and_idempotency.txt` и `evidence/hw3_05_full_2026_load_summary.txt`.
 
-## 4. Дополнительные возможности (до 2 баллов)
+## 4. Дополнительные возможности
 
 - **Инкрементальное обновление витрины:** `delete+insert` по `(city, obs_date)` с фильтром по `updated_at`; повторный прогон не меняет строки и агрегаты (`evidence/hw3_01_mart_incremental_and_idempotency.txt`).
 - **Оптимизация индексов:** `post_hook` создаёт B-Tree индексы `idx_mart_weather_daily_city_date` `(city, obs_date)` и `idx_mart_weather_daily_obs_date` `(obs_date)`. На 1 755 строках (`Moscow`) — `0.152 ms` (`Seq Scan`) → `0.106 ms` (`Index Scan`); на бенчмарке 50 000 строк — `2.043 ms` (`Seq Scan`, `711` buffers) → `0.116 ms` (`Bitmap Index Scan`, `24` buffers, `17.6×`; см. `evidence/hw3_03_optimization_explain.txt`).
